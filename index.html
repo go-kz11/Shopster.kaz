@@ -58,7 +58,11 @@ nav img{width:clamp(84px,9vw,116px);height:auto;margin-right:auto;border-radius:
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;padding-top:0!important;color:var(--mute)}footer p{margin:0}
 @media(max-width:860px){.hero,.shop,.world{grid-template-columns:minmax(0,1fr)}.pic{order:-1;max-width:520px;width:100%;margin:auto}.goods{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{max-width:none}}
 @media(max-width:600px){.goods{grid-template-columns:minmax(0,1fr);gap:36px}.chan em{display:none}nav{gap:0 15px}nav a:not(:first-child){font-size:16px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Появление при прокрутке и мягкий отклик на наведение */
+.wait{opacity:0}@media print{.wait{opacity:1}}
+.btn,.tg,.chan,nav a,.arr button,.sizes span{transition:background-color .3s,color .3s,box-shadow .3s}.go{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+@media(hover:hover){:is(.btn,.tg,.chan):hover .go{transform:translate(3px,-3px)}#prev:hover .go{transform:translateX(-3px)}#next:hover .go{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style></head><body>
 <header class="band top" id="top">
 <nav aria-label="Главное меню"><img src="img/logo.webp" width="541" height="541" alt="Shopster, est. 2023"><a href="#tovary">Товары</a><a href="#magazin">Магазин</a><a href="#svyaz">Связь</a></nav>
@@ -103,6 +107,12 @@ const arrow='<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 
 $('goods').innerHTML=GOODS.map((g,i)=>`<article><div class="shot"><img src="img/${g.img}.webp" width="${g.w}" height="${g.h}" loading="lazy" alt="${g.name}"></div><h3>${g.name}</h3><p>${g.text}${g.price?`<br><strong>${g.price}</strong>`:''}</p>`+(g.sizes?`<fieldset class="sizes"><legend>Твой размер</legend>${Array.from({length:g.sizes[1]-g.sizes[0]+1},(_,k)=>g.sizes[0]+k).map(s=>`<label><input type="radio" name="s${i}" id="s${i}-${s}" value="${s}"><span>${s}</span></label>`).join('')}</fieldset>`:'')+`<a class="btn" id="g${i}" href="${link(`Интересует ${g.name}.`)}" target="_blank" rel="noopener">${g.price?'Заказать':'Узнать цену'}${arrow}</a></article>`).join('');
 $('goods').addEventListener('change',e=>{const i=e.target.name.slice(1);$('g'+i).href=link(`Интересует ${GOODS[i].name}, размер ${e.target.value}.`)});
 $('ship').href=link('Хочу узнать про доставку.');
+// Появление блоков. UP: сдвиг в px, MS: длительность, GAP: пауза между соседними
+const UP=14,MS=700,GAP=70;
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ const io=new IntersectionObserver(E=>{let n=0;E.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;io.unobserve(el);el.classList.remove('wait');
+  el.animate([{opacity:0,translate:`0 ${UP}px`},{opacity:1,translate:'0 0'}],{duration:MS,delay:Math.min(n++,6)*GAP,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'})})},{rootMargin:'0px 0px -5% 0px'});
+ document.querySelectorAll('nav>*,h1,h2,h3,.hero p,.pic,.acts>*,.head p,.shot,.goods p,.sizes,.goods .btn,.tg,.shop dl>div,.shop .btn,.roll,.arr,.world p,.world .btn,.chan,footer p').forEach(el=>{el.classList.add('wait');io.observe(el)})}
 const R=$('roll'),mv=d=>R.scrollBy({left:d*(R.firstElementChild.offsetWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 $('prev').addEventListener('click',()=>mv(-1));$('next').addEventListener('click',()=>mv(1));
 
