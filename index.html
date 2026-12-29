@@ -15,6 +15,7 @@ body{margin:0;background:var(--navy);color:#fff;font:17px/1.5 "Exo 2",system-ui,
 /* Фон с фигуркой из логотипа. Заметность рисунка: opacity */
 .band{position:relative;isolation:isolate}
 .band::before{content:"";position:absolute;inset:0;z-index:-1;background:url(img/pattern.webp) center top/104px 148px;opacity:.34;-webkit-mask:linear-gradient(205deg,#000,#0005 70%);mask:linear-gradient(205deg,#000,#0005 70%)}
+.band>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.live .band::before{display:none}
 .white::before{opacity:.07}.world::before{filter:brightness(0);opacity:.1}
 h1,h2,h3{font-family:"Exo 2",Arial,sans-serif;font-style:italic;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(39px,5.6vw,68px);letter-spacing:-.01em}h2{font-size:clamp(33px,4.4vw,52px)}h3{font-size:26px}
@@ -102,5 +103,35 @@ $('goods').addEventListener('change',e=>{const i=e.target.name.slice(1);$('g'+i)
 $('ship').href=link('Хочу узнать про доставку.');
 const R=$('roll'),mv=d=>R.scrollBy({left:d*(R.firstElementChild.offsetWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 $('prev').addEventListener('click',()=>mv(-1));$('next').addEventListener('click',()=>mv(1));
+
+// Живой фон. lo и hi: самый бледный и самый яркий рисунок; hot: цвет у курсора; GROW: рост; RAD: радиус в px
+const STYLE={dark:{c:'#6a5eff',lo:.04,hi:.4,hot:'#ff7a0a',ha:.6},white:{c:'#6a5eff',lo:.02,hi:.17,hot:'#ff7a0a',ha:.32},world:{c:'#060429',lo:.02,hi:.2,hot:'#ffffff',ha:.45}},GROW=.75,RAD=200;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mark=new Image();
+mark.onload=()=>{
+ const tint=c=>{const k=document.createElement('canvas');k.width=mark.width;k.height=mark.height;const x=k.getContext('2d');x.drawImage(mark,0,0);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,k.width,k.height);return k};
+ const L=[...document.querySelectorAll('.band')].map(el=>{const s=STYLE[el.classList.contains('white')?'white':el.classList.contains('world')?'world':'dark'],cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');el.prepend(cv);return {el,cv,x:cv.getContext('2d'),s,a:tint(s.c),b:tint(s.hot),on:false}});
+ const D=Math.min(devicePixelRatio||1,2),P={x:0,y:0,tx:0,ty:0,p:0,tp:0},W=104,H=74,MW=38,MH=MW*mark.height/mark.width;
+ const size=l=>{l.w=l.el.clientWidth;l.h=l.el.clientHeight;l.cv.width=l.w*D;l.cv.height=l.h*D};
+ const paint=(l,t)=>{const b=l.el.getBoundingClientRect(),x=l.x,y0=Math.max(0,-b.top),y1=Math.min(l.h,innerHeight-b.top);if(y1<=y0)return;const q=l.w<700?2.2:1;
+  x.setTransform(D,0,0,D,0,0);x.clearRect(0,y0-1,l.w,y1-y0+2);
+  for(let j=Math.floor(y0/H)-1;j*H<y1+H;j++)for(let i=-1;i*W<l.w+W;i++){
+   const cx=i*W+(j&1?W/2:0)+W/4,cy=j*H+H/2,gy=cy+b.top+scrollY;
+   let f=.5+.3*Math.sin(cx*q*.0052+gy*.0021+t*.35)+.3*Math.sin(gy*.0064-cx*q*.0027-t*.27);f=Math.min(1,Math.max(0,f));f=f*f*(3-2*f);
+   let n=Math.max(0,1-Math.hypot(cx-P.x+b.left,cy+b.top-P.y)/RAD);n=n*n*(3-2*n)*P.p;
+   const k=.82+.26*f+GROW*n,w=MW*k,h=MH*k;
+   x.globalAlpha=(l.s.lo+(l.s.hi-l.s.lo)*f)*(1-n);x.drawImage(l.a,cx-w/2,cy-h/2,w,h);
+   if(n>.01){x.globalAlpha=l.s.ha*n;x.drawImage(l.b,cx-w/2,cy-h/2,w,h)}}};
+ let last=0;
+ const frame=now=>{requestAnimationFrame(frame);if(now-last<30)return;last=now;P.x+=(P.tx-P.x)*.2;P.y+=(P.ty-P.y)*.2;P.p+=(P.tp-P.p)*.1;for(const l of L)if(l.on)paint(l,now/1000)};
+ const still=()=>L.forEach(l=>{if(l.on)paint(l,0)});
+ const seen=new IntersectionObserver(E=>{E.forEach(e=>{L.find(l=>l.el===e.target).on=e.isIntersecting});if(calm)still()});
+ const fit=new ResizeObserver(E=>{E.forEach(e=>size(L.find(l=>l.el===e.target)));if(calm)still()});
+ L.forEach(l=>{size(l);seen.observe(l.el);fit.observe(l.el)});document.documentElement.classList.add('live');
+ if(calm){addEventListener('scroll',still,{passive:true});return}
+ const to=e=>{if(P.tp===0&&P.p<.05){P.x=e.clientX;P.y=e.clientY}P.tx=e.clientX;P.ty=e.clientY;P.tp=1},off=()=>{P.tp=0};
+ addEventListener('pointermove',to,{passive:true});addEventListener('pointerdown',to,{passive:true});
+ for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerType!=='mouse')off()});
+ document.documentElement.addEventListener('pointerleave',off);requestAnimationFrame(frame)};
+mark.src='img/mark.webp';
 }</script>
 </body></html>
