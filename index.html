@@ -20,7 +20,7 @@ body{margin:0;background:var(--navy);color:#fff;font:17px/1.5 Arial,Helvetica,sa
 .band>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.live .band::before{display:none}
 .white::before{opacity:.084}.world::before{filter:brightness(0);opacity:.12}
 h1,h2,h3{font-family:Display,Impact,"Arial Narrow",sans-serif;font-weight:700;line-height:1.08;text-transform:uppercase;letter-spacing:-.01em;margin:0;text-wrap:balance}
-h1{font-size:clamp(46px,6.6vw,84px)}h2{font-size:clamp(36px,4.6vw,56px)}h3{font-size:26px}
+h1{font-size:clamp(46px,6vw,78px)}h2{font-size:clamp(36px,4.6vw,56px)}h3{font-size:26px}
 p{margin:12px 0;max-width:58ch}a{color:inherit}small{display:block;font-size:15px}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:60px;padding:12px 22px;border:0;border-radius:14px;background:var(--or);color:var(--navy);font:700 17px Arial,Helvetica,sans-serif;letter-spacing:.02em;text-decoration:none;cursor:pointer}
@@ -139,22 +139,26 @@ mark.onload=()=>{
  const tint=c=>{const k=document.createElement('canvas');k.width=mark.width;k.height=mark.height;const x=k.getContext('2d');x.drawImage(mark,0,0);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,k.width,k.height);return k};
  const L=[...document.querySelectorAll('.band')].map(el=>{const s=STYLE[el.classList.contains('white')?'white':el.classList.contains('world')?'world':'dark'],cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');el.prepend(cv);return {el,cv,x:cv.getContext('2d'),s,a:tint(s.c),b:tint(s.hot),on:false}});
  const D=Math.min(devicePixelRatio||1,2),P={x:0,y:0,tx:0,ty:0,p:0,tp:0},W=104,H=74,MW=38,MH=MW*mark.height/mark.width;
- const size=l=>{l.w=l.el.clientWidth;l.h=l.el.clientHeight;l.cv.width=l.w*D;l.cv.height=l.h*D};
+ // Рисунок обходит тексты и кнопки: PAD: чистый отступ, FADE: плавное затухание, px
+ const PAD=6,FADE=34,rects=l=>{const b=l.el.getBoundingClientRect(),g=document.createRange();l.c=new Map();l.z=[...l.el.querySelectorAll('h1,h2,h3,p,dt,dd,nav>*,.btn')].map(e=>{if(e.matches('.btn,img'))return e.getBoundingClientRect();g.selectNodeContents(e);return g.getBoundingClientRect()}).filter(q=>q.width).map(q=>[q.left-b.left,q.top-b.top,q.right-b.left,q.bottom-b.top])};
+ const clear=(l,i,j,cx,cy)=>{const key=j*999+i;let v=l.c.get(key);if(v===undefined){v=1;for(const [a,b,c,d] of l.z){const dx=Math.max(a-cx-MW*.54,cx-MW*.54-c,0),dy=Math.max(b-cy-MH*.54,cy-MH*.54-d,0);v=Math.min(v,Math.max(0,Math.min(1,(Math.hypot(dx,dy)-PAD)/(l.w<700?12:FADE))))}l.c.set(key,v)}return v};
+ const size=l=>{rects(l);l.w=l.el.clientWidth;l.h=l.el.clientHeight;l.cv.width=l.w*D;l.cv.height=l.h*D};
  const paint=(l,t)=>{const b=l.el.getBoundingClientRect(),x=l.x,y0=Math.max(0,-b.top),y1=Math.min(l.h,innerHeight-b.top);if(y1<=y0)return;const q=l.w<700?2.2:1;
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,l.w,l.h);
   for(let j=Math.floor(y0/H)-1;j*H<y1+H;j++)for(let i=-1;i*W<l.w+W;i++){
-   const cx=i*W+(j&1?W/2:0)+W/4,cy=j*H+H/2,gy=cy+b.top+scrollY;
+   const cx=i*W+(j&1?W/2:0)+W/4,cy=j*H+H/2,gy=cy+b.top+scrollY,o=clear(l,i,j,cx,cy);if(!o)continue;
    let f=.5+.3*Math.sin(cx*q*.0052+gy*.0021+t*.35)+.3*Math.sin(gy*.0064-cx*q*.0027-t*.27);f=Math.min(1,Math.max(0,f));f=f*f*(3-2*f);
    let n=Math.max(0,1-Math.hypot(cx-P.x+b.left,cy+b.top-P.y)/RAD);n=n*n*(3-2*n)*P.p;
    const k=.82+.26*f,w=MW*k,h=MH*k;
-   x.globalAlpha=(l.s.lo+(l.s.hi-l.s.lo)*f)*(1-n);x.drawImage(l.a,cx-w/2,cy-h/2,w,h);
-   if(n>.01){x.globalAlpha=l.s.ha*n;x.drawImage(l.b,cx-w/2,cy-h/2,w,h)}}};
+   x.globalAlpha=(l.s.lo+(l.s.hi-l.s.lo)*f)*(1-n)*o;x.drawImage(l.a,cx-w/2,cy-h/2,w,h);
+   if(n>.01){x.globalAlpha=l.s.ha*n*o;x.drawImage(l.b,cx-w/2,cy-h/2,w,h)}}};
  let last=0;
  const frame=now=>{requestAnimationFrame(frame);if(now-last<30)return;last=now;P.x+=(P.tx-P.x)*.2;P.y+=(P.ty-P.y)*.2;P.p+=(P.tp-P.p)*.1;for(const l of L)if(l.on)paint(l,now/1000)};
  const still=()=>L.forEach(l=>{if(l.on)paint(l,0)});
  const seen=new IntersectionObserver(E=>{E.forEach(e=>{L.find(l=>l.el===e.target).on=e.isIntersecting});if(calm)still()});
  const fit=new ResizeObserver(E=>{E.forEach(e=>size(L.find(l=>l.el===e.target)));if(calm)still()});
  L.forEach(l=>{size(l);seen.observe(l.el);fit.observe(l.el)});document.documentElement.classList.add('live');
+ document.fonts?.ready.then(()=>{L.forEach(rects);if(calm)still()});
  if(calm){addEventListener('scroll',still,{passive:true});return}
  const to=e=>{if(P.tp===0&&P.p<.05){P.x=e.clientX;P.y=e.clientY}P.tx=e.clientX;P.ty=e.clientY;P.tp=1},off=()=>{P.tp=0};
  addEventListener('pointermove',to,{passive:true});addEventListener('pointerdown',to,{passive:true});
