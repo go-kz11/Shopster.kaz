@@ -16,9 +16,9 @@ body{margin:0;background:var(--navy);color:#fff;font:17px/1.5 Arial,Helvetica,sa
 .band{padding:clamp(44px,6.5vw,88px) max(16px,5vw,calc((100vw - 1240px)/2))}
 /* Фон с фигуркой из логотипа. Заметность рисунка: opacity */
 .band{position:relative;isolation:isolate}
-.band::before{content:"";position:absolute;inset:0;z-index:-1;background:url(img/pattern.webp) center top/104px 148px;opacity:.34;-webkit-mask:linear-gradient(205deg,#000,#0005 70%);mask:linear-gradient(205deg,#000,#0005 70%)}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;background:url(img/pattern.webp) center top/104px 148px;opacity:.41;-webkit-mask:linear-gradient(205deg,#000,#0005 70%);mask:linear-gradient(205deg,#000,#0005 70%)}
 .band>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.live .band::before{display:none}
-.white::before{opacity:.07}.world::before{filter:brightness(0);opacity:.1}
+.white::before{opacity:.084}.world::before{filter:brightness(0);opacity:.12}
 h1,h2,h3{font-family:Display,Impact,"Arial Narrow",sans-serif;font-weight:700;line-height:1.08;text-transform:uppercase;letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1{font-size:clamp(46px,6.6vw,84px)}h2{font-size:clamp(36px,4.6vw,56px)}h3{font-size:26px}
 p{margin:12px 0;max-width:58ch}a{color:inherit}small{display:block;font-size:15px}
@@ -107,7 +107,7 @@ const R=$('roll'),mv=d=>R.scrollBy({left:d*(R.firstElementChild.offsetWidth+12),
 $('prev').addEventListener('click',()=>mv(-1));$('next').addEventListener('click',()=>mv(1));
 
 // Живой фон. lo и hi: самый бледный и самый яркий рисунок; hot и ha: цвет и сила свечения у курсора; RAD: радиус в px
-const STYLE={dark:{c:'#6a5eff',lo:.04,hi:.4,hot:'#a59dff',ha:.75},white:{c:'#6a5eff',lo:.02,hi:.17,hot:'#6a5eff',ha:.42},world:{c:'#060429',lo:.02,hi:.2,hot:'#ffe0bd',ha:.7}},RAD=200;
+const STYLE={dark:{c:'#6a5eff',lo:.048,hi:.48,hot:'#a59dff',ha:.9},white:{c:'#6a5eff',lo:.024,hi:.204,hot:'#6a5eff',ha:.504},world:{c:'#060429',lo:.024,hi:.24,hot:'#ffe0bd',ha:.84}},RAD=200;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mark=new Image();
 mark.onload=()=>{
  const tint=c=>{const k=document.createElement('canvas');k.width=mark.width;k.height=mark.height;const x=k.getContext('2d');x.drawImage(mark,0,0);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,k.width,k.height);return k};
