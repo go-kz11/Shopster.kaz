@@ -38,6 +38,12 @@ nav img{width:clamp(84px,9vw,116px);height:auto;margin-right:auto;border-radius:
 .goods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .goods article{display:flex;flex-direction:column}.shot{background:var(--pale);border-radius:20px;height:clamp(250px,27vw,340px);display:grid;place-items:center;padding:20px;margin-bottom:18px}
 .shot{grid-template:minmax(0,1fr)/minmax(0,1fr)}.shot img{width:100%;height:100%;object-fit:contain}.goods p{margin:8px 0 14px}.goods .btn{margin-top:auto}
+/* Карусель внутри карточки */
+.car{position:relative;display:block;padding:0;overflow:hidden}.reel{display:flex;height:100%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.reel::-webkit-scrollbar{display:none}
+.reel:focus-visible{outline-offset:-3px}.shot .reel img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;scroll-snap-stop:always}
+.num{position:absolute;top:12px;right:12px;padding:3px 11px;border-radius:99px;background:#060429b3;color:#fff;font-size:14px;pointer-events:none}
+.car button{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border:0;border-radius:50%;background:#ffffffe6;color:var(--navy);box-shadow:0 2px 10px #06042926;display:grid;place-items:center;cursor:pointer}.car button[hidden]{display:none}@media(hover:none){.car button{display:none}}.pv{left:10px}.nx{right:10px}
+.dots{position:absolute;left:50%;translate:-50% 0;bottom:10px;display:flex;gap:6px;padding:6px 9px;border-radius:99px;background:#ffffffd9;pointer-events:none}.dots i{width:7px;height:7px;border-radius:50%;background:#06042940;transition:background-color .3s}.dots .on{background:var(--or)}
 .sizes{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0 0 18px}.sizes legend{padding:0 0 6px;font-weight:600}
 .sizes label{position:relative;cursor:pointer}.sizes input{position:absolute;opacity:0;inset:0}
 .sizes span{display:grid;place-items:center;width:46px;height:44px;border-radius:10px;background:var(--pale);font-weight:500}
@@ -57,6 +63,7 @@ nav img{width:clamp(84px,9vw,116px);height:auto;margin-right:auto;border-radius:
 #svyaz .ico{background:var(--or)}#svyaz .ico svg{width:34px;height:34px;fill:var(--navy)}#svyaz .ico path[transform]{display:none}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;padding-top:0!important;color:var(--mute)}footer p{margin:0}
 @media(max-width:860px){.hero,.shop,.world{grid-template-columns:minmax(0,1fr)}.pic{order:-1;max-width:520px;width:100%;margin:auto}.goods{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{max-width:none}}
+@media(max-width:860px){.car{height:auto;aspect-ratio:1}}
 @media(max-width:600px){.goods{grid-template-columns:minmax(0,1fr);gap:36px}.chan em{display:none}nav{gap:0 15px}nav a:not(:first-child){font-size:16px}}
 /* Появление при прокрутке и мягкий отклик на наведение */
 .wait{opacity:0}@media print{.wait{opacity:1}}
@@ -101,11 +108,21 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;pa
 const GOODS=[
 {name:'Nike ST Charge',text:'Кроссовки, размеры 36–46.',img:'shoe',w:1098,h:593,sizes:[36,46],price:''},
 {name:'Nike Elite Bag',text:'Спортивный рюкзак.',img:'bag',w:455,h:800,price:''},
-{name:'Комбо-набор с формой',text:'На фото: форма, кроссовки и носки.',img:'kit',w:860,h:846,price:''}];
+// photos: карусель, по строке на фото. Файлы img/kit1.webp, kit2.webp и дальше по порядку
+{name:'Комбо-набор с формой',text:'На фото: форма, кроссовки и носки.',img:'kit',w:840,h:840,price:'',photos:['синяя форма Joma','бело-синяя форма Joma','тёмно-синяя форма Macron','белая форма с флагом','синяя форма Mizuno','чёрная форма с флагом','синяя форма Macron','белая форма Errea','чёрная форма Macron','красная форма Macron']}];
 const WA='https://wa.me/77764216009',$=i=>document.getElementById(i),link=t=>WA+'?text='+encodeURIComponent('Здравствуйте! '+t);
 const arrow='<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
-$('goods').innerHTML=GOODS.map((g,i)=>`<article><div class="shot"><img src="img/${g.img}.webp" width="${g.w}" height="${g.h}" loading="lazy" alt="${g.name}"></div><h3>${g.name}</h3><p>${g.text}${g.price?`<br><strong>${g.price}</strong>`:''}</p>`+(g.sizes?`<fieldset class="sizes"><legend>Твой размер</legend>${Array.from({length:g.sizes[1]-g.sizes[0]+1},(_,k)=>g.sizes[0]+k).map(s=>`<label><input type="radio" name="s${i}" id="s${i}-${s}" value="${s}"><span>${s}</span></label>`).join('')}</fieldset>`:'')+`<a class="btn" id="g${i}" href="${link(`Интересует ${g.name}.`)}" target="_blank" rel="noopener">${g.price?'Заказать':'Узнать цену'}${arrow}</a></article>`).join('');
+const chev=d=>`<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const slides=(g,i)=>`<div class="shot car" data-i="${i}"><div class="reel" tabindex="0" role="group" aria-label="${g.name}, фото">${g.photos.map((t,k)=>`<img src="img/${g.img}${k+1}.webp" width="${g.w}" height="${g.h}" loading="lazy" alt="${g.name}: ${t}">`).join('')}</div><span class="num" aria-live="polite">1/${g.photos.length}</span><button type="button" class="pv" aria-label="Предыдущее фото" hidden>${chev('M14 6l-6 6 6 6')}</button><button type="button" class="nx" aria-label="Следующее фото">${chev('M10 6l6 6-6 6')}</button><div class="dots" aria-hidden="true">${g.photos.map((_,k)=>`<i${k?'':' class="on"'}></i>`).join('')}</div></div>`;
+$('goods').innerHTML=GOODS.map((g,i)=>`<article>${g.photos?slides(g,i):`<div class="shot"><img src="img/${g.img}.webp" width="${g.w}" height="${g.h}" loading="lazy" alt="${g.name}"></div>`}<h3>${g.name}</h3><p>${g.text}${g.price?`<br><strong>${g.price}</strong>`:''}</p>`+(g.sizes?`<fieldset class="sizes"><legend>Твой размер</legend>${Array.from({length:g.sizes[1]-g.sizes[0]+1},(_,k)=>g.sizes[0]+k).map(s=>`<label><input type="radio" name="s${i}" id="s${i}-${s}" value="${s}"><span>${s}</span></label>`).join('')}</fieldset>`:'')+`<a class="btn" id="g${i}" href="${link(`Интересует ${g.name}.`)}" target="_blank" rel="noopener">${g.price?'Заказать':'Узнать цену'}${arrow}</a></article>`).join('');
 $('goods').addEventListener('change',e=>{const i=e.target.name.slice(1);$('g'+i).href=link(`Интересует ${GOODS[i].name}, размер ${e.target.value}.`)});
+// Карусель: счётчик, точки и текст заявки идут за текущим фото
+document.querySelectorAll('.car').forEach(c=>{const i=c.dataset.i,g=GOODS[i],q=s=>c.querySelector(s),reel=q('.reel'),dots=[...q('.dots').children],N=g.photos.length;let cur=0;
+ const show=k=>{cur=k;q('.num').textContent=`${k+1}/${N}`;dots.forEach((d,j)=>d.classList.toggle('on',j===k));q('.pv').hidden=k===0;q('.nx').hidden=k===N-1;$('g'+i).href=link(`Интересует ${g.name}, фото ${k+1}: ${g.photos[k]}.`)};
+ const go=d=>reel.scrollTo({left:Math.min(N-1,Math.max(0,cur+d))*reel.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ reel.addEventListener('scroll',()=>{const k=Math.min(N-1,Math.max(0,Math.round(reel.scrollLeft/reel.clientWidth)));if(k!==cur)show(k)},{passive:true});
+ reel.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(d)}});
+ q('.pv').addEventListener('click',()=>go(-1));q('.nx').addEventListener('click',()=>go(1));show(0)});
 $('ship').href=link('Хочу узнать про доставку.');
 // Появление блоков. UP: сдвиг в px, MS: длительность, GAP: пауза между соседними
 const UP=14,MS=700,GAP=70;
